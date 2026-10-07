@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -45,4 +46,16 @@ func TransactionsByDate(transactions []*models.Transaction, start, end int) []*m
 	}
 
 	return filtered
+}
+
+func ObjectIDs(transactions []*models.Transaction, query string, start, end int) []bson.ObjectID {
+	filtered := TransactionsByDescription(transactions, query)
+	filtered = TransactionsByDate(filtered, start, end)
+
+	result := make([]bson.ObjectID, len(filtered))
+	for i, transaction := range filtered {
+		result[i] = transaction.ID
+	}
+
+	return result
 }

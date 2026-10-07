@@ -12,7 +12,7 @@ func UseTransactionRouter(engine *gin.Engine) {
 	routeGroup.GET("", controllers.GetTransactions)
 	routeGroup.GET("/:id", controllers.GetTransactionById)
 	routeGroup.POST("", controllers.RegisterTransaction)
-	routeGroup.DELETE("/all", controllers.DeleteAllTransactions)
+	routeGroup.DELETE("/many", controllers.DeleteManyTransactions)
 	routeGroup.DELETE("/:id", controllers.DeleteTransaction)
 	routeGroup.PUT("/:id", controllers.UpdateTransaction)
 }

@@ -13,6 +13,33 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
+func parseTimeQuery(timeStr string, timeInt *int) error {
+	if timeStr != "" {
+		_, err := fmt.Sscanf(timeStr, "%d", timeInt)
+		if err != nil {
+			return err
+		}
+	} else {
+		*timeInt = -1
+	}
+
+	return nil
+}
+
+func getTransactions(c *gin.Context, listRef *[]*models.Transaction, userId bson.ObjectID) error {
+	transactionColl := db.GetCollection("transactions")
+	cursor, err := transactionColl.Find(c, bson.D{{Key: "userId", Value: userId}})
+	if err != nil {
+		return err
+	}
+	err = cursor.All(c, listRef)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func GetTransactions(c *gin.Context) {
 	userId, _ := c.Get("userId")
 	descriptionFilter := c.Query("description")
@@ -26,14 +53,7 @@ func GetTransactions(c *gin.Context) {
 	var transactionList models.TransactionList
 	transactionList.User = user.Name
 
-	transactionColl := db.GetCollection("transactions")
-	cursor, err := transactionColl.Find(c, bson.D{{Key: "userId", Value: userId}})
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, "Não foi possível obter as transações do usuário.")
-		return
-	}
-	err = cursor.All(c, &transactionList.List)
-	if err != nil {
+	if err := getTransactions(c, &transactionList.List, userId.(bson.ObjectID)); err != nil {
 		c.JSON(http.StatusInternalServerError, "Não foi possível obter as transações do usuário.")
 		return
 	}
@@ -47,24 +67,14 @@ func GetTransactions(c *gin.Context) {
 	}
 
 	var start, end int
-	if startStr != "" {
-		_, err := fmt.Sscanf(startStr, "%d", &start)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, "Parâmetro 'after' inválido.")
-			return
-		}
-	} else {
-		start = -1
+	if err := parseTimeQuery(startStr, &start); err != nil {
+		c.JSON(http.StatusBadRequest, "Parâmetro 'after' inválido.")
+		return
 	}
 
-	if endStr != "" {
-		_, err := fmt.Sscanf(endStr, "%d", &end)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, "Parâmetro 'before' inválido.")
-			return
-		}
-	} else {
-		end = -1
+	if err := parseTimeQuery(endStr, &end); err != nil {
+		c.JSON(http.StatusBadRequest, "Parâmetro 'before' inválido.")
+		return
 	}
 
 	transactionList.List = filters.TransactionsByDate(transactionList.List, start, end)
@@ -200,14 +210,35 @@ func UpdateTransaction(c *gin.Context) {
 	c.JSON(http.StatusOK, "Transação atualizada.")
 }
 
-func DeleteAllTransactions(c *gin.Context) {
+func DeleteManyTransactions(c *gin.Context) {
 	userId, _ := c.Get("userId")
+	descriptionFilter := c.Query("description")
+	startStr := c.Query("after")
+	endStr := c.Query("before")
+
+	var start, end int
+	if err := parseTimeQuery(startStr, &start); err != nil {
+		c.JSON(http.StatusBadRequest, "Parâmetro 'after' inválido.")
+		return
+	}
+
+	if err := parseTimeQuery(endStr, &end); err != nil {
+		c.JSON(http.StatusBadRequest, "Parâmetro 'before' inválido.")
+		return
+	}
+
+	var userTransactions []*models.Transaction
+	getTransactions(c, &userTransactions, userId.(bson.ObjectID))
+	objectIDs := filters.ObjectIDs(userTransactions, descriptionFilter, start, end)
 
 	transactionColl := db.GetCollection("transactions")
-	if _, err := transactionColl.DeleteMany(c, bson.D{{Key: "userId", Value: userId}}); err != nil {
+	if _, err := transactionColl.DeleteMany(c, bson.D{
+		{Key: "userId", Value: userId},
+		{Key: "_id", Value: bson.D{{Key: "$in", Value: objectIDs}}},
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, "Não foi possível deletar as transações do usuário.")
 		return
 	}
 
-	c.JSON(http.StatusOK, "Todas as transações do usuário foram deletadas.")
+	c.JSON(http.StatusOK, "As transações do usuário foram deletadas.")
 }
