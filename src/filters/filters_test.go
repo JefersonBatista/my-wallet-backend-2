@@ -1,11 +1,11 @@
-package controllers
+package filters
 
 import (
 	"my-wallet-backend-2/src/models"
 	"testing"
 )
 
-func TestFilterTransactionsByDescription(t *testing.T) {
+func TestTransactionsByDescription(t *testing.T) {
 	transactions := []*models.Transaction{
 		{Description: "Preciso de palavras com acento pra testar direito"},
 		{Description: "Não me venha com essa"},
@@ -13,14 +13,14 @@ func TestFilterTransactionsByDescription(t *testing.T) {
 		{Description: "Com essas descrições, não me resta problemas no teste"},
 	}
 
-	filter := "NAOM"
+	query := "NAOM"
 
 	expected := []*models.Transaction{
 		{Description: "Não me venha com essa"},
 		{Description: "Com essas descrições, não me resta problemas no teste"},
 	}
 
-	result := filterTransactionsByDescription(transactions, filter)
+	result := TransactionsByDescription(transactions, query)
 
 	if len(result) != len(expected) {
 		t.Errorf("Expected %d transactions, but got %d", len(expected), len(result))
@@ -32,8 +32,8 @@ func TestFilterTransactionsByDescription(t *testing.T) {
 		}
 	}
 
-	filterToEmpty := "sim"
-	resultToEmpty := filterTransactionsByDescription(transactions, filterToEmpty)
+	queryToEmpty := "sim"
+	resultToEmpty := TransactionsByDescription(transactions, queryToEmpty)
 
 	if resultToEmpty == nil {
 		t.Error("Expected empty transaction list, but got nil")
@@ -45,7 +45,7 @@ func TestFilterTransactionsByDescription(t *testing.T) {
 	}
 }
 
-func TestFilterTransactionsByDate(t *testing.T) {
+func TestTransactionsByDate(t *testing.T) {
 	transactions := []*models.Transaction{
 		{Timestamp: 10},
 		{Timestamp: 15},
@@ -54,10 +54,10 @@ func TestFilterTransactionsByDate(t *testing.T) {
 		{Timestamp: 60},
 	}
 
-	result := filterTransactionsByDate(transactions, 15, 40)
-	resultWithoutStart := filterTransactionsByDate(transactions, -1, 40)
-	resultWithoutEnd := filterTransactionsByDate(transactions, 15, -1)
-	emptyResult := filterTransactionsByDate(transactions, 100, 200)
+	result := TransactionsByDate(transactions, 15, 40)
+	resultWithoutStart := TransactionsByDate(transactions, -1, 40)
+	resultWithoutEnd := TransactionsByDate(transactions, 15, -1)
+	emptyResult := TransactionsByDate(transactions, 100, 200)
 
 	expected := []*models.Transaction{
 		{Timestamp: 15},

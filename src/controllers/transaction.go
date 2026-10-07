@@ -3,56 +3,15 @@ package controllers
 import (
 	"fmt"
 	"my-wallet-backend-2/src/db"
+	"my-wallet-backend-2/src/filters"
 	"my-wallet-backend-2/src/models"
 	"net/http"
-	"strings"
 	"time"
-	"unicode"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"go.mongodb.org/mongo-driver/v2/bson"
-	"golang.org/x/text/unicode/norm"
 )
-
-func filterTransactionsByDescription(transactions []*models.Transaction, filter string) []*models.Transaction {
-	normalizeText := func(text string) string {
-		var normalized strings.Builder
-
-		for _, r := range norm.NFD.String(text) {
-			if !unicode.Is(unicode.Mn, r) && unicode.IsLetter(r) {
-				normalized.WriteRune(unicode.ToLower(r))
-			}
-		}
-
-		return normalized.String()
-	}
-
-	normFilter := normalizeText(filter)
-
-	filtered := []*models.Transaction{}
-	for _, transaction := range transactions {
-		normDescription := normalizeText(transaction.Description)
-
-		if strings.Contains(string(normDescription), string(normFilter)) {
-			filtered = append(filtered, transaction)
-		}
-	}
-
-	return filtered
-}
-
-func filterTransactionsByDate(transactions []*models.Transaction, start, end int) []*models.Transaction {
-	filtered := []*models.Transaction{}
-
-	for _, transaction := range transactions {
-		if (start < 0 || transaction.Timestamp >= uint(start)) && (end < 0 || transaction.Timestamp <= uint(end)) {
-			filtered = append(filtered, transaction)
-		}
-	}
-
-	return filtered
-}
 
 func GetTransactions(c *gin.Context) {
 	userId, _ := c.Get("userId")
@@ -84,7 +43,7 @@ func GetTransactions(c *gin.Context) {
 	}
 
 	if descriptionFilter != "" {
-		transactionList.List = filterTransactionsByDescription(transactionList.List, descriptionFilter)
+		transactionList.List = filters.TransactionsByDescription(transactionList.List, descriptionFilter)
 	}
 
 	var start, end int
@@ -108,7 +67,7 @@ func GetTransactions(c *gin.Context) {
 		end = -1
 	}
 
-	transactionList.List = filterTransactionsByDate(transactionList.List, start, end)
+	transactionList.List = filters.TransactionsByDate(transactionList.List, start, end)
 
 	c.JSON(http.StatusOK, transactionList)
 }
