@@ -11,10 +11,11 @@ This app includes:
 - A basic sign up and login service
 - Register and edition of financial transactions, both incomings and outgoings
 - The final balance of the transactions
+- Filter transactions by description or date
 
 ## Next Steps
 
-- Filter transactions by description or date
+No planned next steps.
 
 ## Technologies
 
